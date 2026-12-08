@@ -1,11 +1,12 @@
 import Avatar from "./Avatar";
-import { bdText, daysClass, daysLabel, daysUntil, parseDate } from "@/lib/dates";
+import { bdText, daysClass, daysLabel, daysUntil, parseDate, todayStr } from "@/lib/dates";
+import { canOpen } from "@/lib/gifts";
 import type { Oshi } from "@/lib/types";
 
-type Props = { o: Oshi; onEdit: () => void };
+type Props = { o: Oshi; onEdit: () => void; onCalendar: () => void };
 
 /** 見るための詳細カード。書き込みは「編集する」から編集画面で行う */
-export default function Profile({ o, onEdit }: Props) {
+export default function Profile({ o, onEdit, onCalendar }: Props) {
   const b = o.birthday;
   const u = b.m && b.d ? daysUntil(b.m, b.d) : null;
   const dates = o.dates
@@ -16,6 +17,8 @@ export default function Profile({ o, onEdit }: Props) {
     .sort((a, c) => (a.du?.days ?? 999) - (c.du?.days ?? 999));
   const notes = [...o.notes].sort((a, c) => c.date.localeCompare(a.date));
   const custom = o.custom.filter((c) => c.title || c.items.length);
+  const today = todayStr();
+  const ready = o.gifts.filter((g) => !g.openedAt && canOpen(g.date, today)).length;
   const empty = !u && !dates.length && !o.likes.length && !o.dislikes.length && !o.personality.trim() && !custom.length && !notes.length;
 
   return (
@@ -31,6 +34,11 @@ export default function Profile({ o, onEdit }: Props) {
             <span className={`pill ${daysClass(u.days)}`}>{daysLabel(u.days)}{b.y ? `で${u.year - b.y}歳` : ""}</span>
           </div>
         )}
+        <button className="calbtn" onClick={onCalendar}>
+          <span className="mini-door" aria-hidden><i /></span>
+          サプライズカレンダー
+          {ready > 0 && <span className="pill today">{ready}</span>}
+        </button>
       </div>
 
       {o.sample && <div className="banner pbanner">これはサンプルです。「編集する」から自由に書き換えられます。</div>}
