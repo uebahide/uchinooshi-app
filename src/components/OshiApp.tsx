@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Detail from "./Detail";
 import GiftCalendar from "./GiftCalendar";
 import Home from "./Home";
+import NewsPopup from "./NewsPopup";
 import Profile from "./Profile";
 import { todayStr } from "@/lib/dates";
 import { newOshi, normalize, sampleOshi } from "@/lib/oshi";
@@ -134,6 +135,13 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
     setView(v);
     history.pushState({ fromProfile: true }, "", `?oshi=${openId}${VIEW_Q[v]}`);
     window.scrollTo(0, 0);
+  };
+
+  // お知らせから：一覧 → 詳細カード → カレンダーの順に履歴を積む（戻るで詳細カードへ戻れる）
+  const openCalendar = (id: string) => {
+    open(id);
+    setView("cal");
+    history.pushState({ fromProfile: true }, "", `?oshi=${id}&cal`);
   };
 
   // 準備を終えたらカレンダーへ。ロックはここでかけ直す
@@ -278,6 +286,7 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
         />
       )}
 
+      {!current && <NewsPopup oshis={oshis} onOpen={openCalendar} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );

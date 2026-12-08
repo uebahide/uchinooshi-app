@@ -357,3 +357,8 @@ img{max-width:100%}
   .gpop,.gbig,.gover,.door.shake .leaf,.door.opened .behind{animation:none}
   .confetti{display:none}
 }
+
+/* お知らせポップアップ */
+.newsdoors{display:flex;gap:10px;margin:6px 0 2px}
+.newsdoors .door{width:46px;pointer-events:none}
+.newsdoors .door .behind{font-size:1.3rem}
