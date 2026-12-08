@@ -208,19 +208,22 @@ function LockGate({ o, update, onUnlock, toast }: Props) {
 function ChangePassword({ update, toast }: { update: Props["update"]; toast: Props["toast"] }) {
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   if (!open) return <div className="gpw"><button className="btn sm ghost" onClick={() => setOpen(true)}>🔐 準備用パスワードを変える</button></div>;
   return (
     <form className="gpw row" onSubmit={async (e) => {
       e.preventDefault();
       if (pw.length < 4) return toast("4文字以上にしてください");
+      if (pw !== pw2) return toast("確認用のパスワードが違います");
       const lock = await makeLock(pw);
       update((x) => { x.giftLock = lock; });
-      setPw(""); setOpen(false);
+      setPw(""); setPw2(""); setOpen(false);
       toast("パスワードを変えました");
     }}>
       <input className="field" type="password" autoComplete="new-password" placeholder="新しいパスワード" aria-label="新しいパスワード" value={pw} onChange={(e) => setPw(e.target.value)} />
+      <input className="field" type="password" autoComplete="new-password" placeholder="もう一度" aria-label="新しいパスワード（確認）" value={pw2} onChange={(e) => setPw2(e.target.value)} />
       <button className="btn sm primary">変える</button>
-      <button type="button" className="btn sm ghost" onClick={() => setOpen(false)}>やめる</button>
+      <button type="button" className="btn sm ghost" onClick={() => { setPw(""); setPw2(""); setOpen(false); }}>やめる</button>
     </form>
   );
 }
