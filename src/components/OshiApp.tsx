@@ -3,9 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Detail from "./Detail";
-import GiftCalendar from "./GiftCalendar";
 import Home from "./Home";
-import NewsPopup from "./NewsPopup";
 import Profile from "./Profile";
 import { todayStr } from "@/lib/dates";
 import { newOshi, normalize, sampleOshi } from "@/lib/oshi";
@@ -16,19 +14,12 @@ type Props = { initialOshis: Oshi[]; email: string; loadError: string | null };
 
 const SAVE_DELAY = 700;
 
-/** 推しを開いたときの画面。URL の ?oshi=…&edit / &cal / &setup に対応する */
-type View = "profile" | "edit" | "cal" | "setup";
-const viewOf = (p: URLSearchParams): View => (p.has("edit") ? "edit" : p.has("setup") ? "setup" : p.has("cal") ? "cal" : "profile");
-const VIEW_Q: Record<View, string> = { profile: "", edit: "&edit", cal: "&cal", setup: "&cal&setup" };
-
 export default function OshiApp({ initialOshis, email, loadError }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [oshis, setOshis] = useState<Oshi[]>(initialOshis);
   const [openId, setOpenId] = useState<string | null>(null);
-  const [view, setView] = useState<View>("profile");
-  const editing = view === "edit";
-  const [unlocked, setUnlocked] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [makerOpen, setMakerOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(loadError ? "読み込みに失敗しました。ページを開き直してください" : null);
   const [saving, setSaving] = useState(0);
@@ -100,9 +91,7 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
     const onPop = () => {
       const p = new URLSearchParams(location.search);
       setOpenId(p.get("oshi"));
-      const v = viewOf(p);
-      setView(v);
-      if (v !== "setup") setUnlocked(null);
+      setEditing(p.has("edit"));
     };
     onPop();
     window.addEventListener("popstate", onPop);
@@ -112,8 +101,7 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
   const open = (id: string | null, edit = false, maker = false) => {
     setMakerOpen(maker);
     setOpenId(id);
-    setView(edit ? "edit" : "profile");
-    setUnlocked(null);
+    setEditing(edit);
     history.pushState(null, "", id ? `?oshi=${id}${edit ? "&edit" : ""}` : location.pathname);
     window.scrollTo(0, 0);
   };
@@ -122,46 +110,16 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
   const finishEdit = () => {
     if (history.state?.fromProfile) history.back();
     else {
-      setView("profile");
+      setEditing(false);
       history.replaceState(null, "", `?oshi=${openId}`);
       window.scrollTo(0, 0);
     }
   };
 
-  const startEdit = () => go("edit");
-
-  /** 詳細カード → カレンダー → 準備 と進む。戻るボタンで1つずつ戻れる */
-  const go = (v: View) => {
-    setView(v);
-    history.pushState({ fromProfile: true }, "", `?oshi=${openId}${VIEW_Q[v]}`);
+  const startEdit = () => {
+    setEditing(true);
+    history.pushState({ fromProfile: true }, "", `?oshi=${openId}&edit`);
     window.scrollTo(0, 0);
-  };
-
-  // お知らせから：一覧 → 詳細カード → カレンダーの順に履歴を積む（戻るで詳細カードへ戻れる）
-  const openCalendar = (id: string) => {
-    open(id);
-    setView("cal");
-    history.pushState({ fromProfile: true }, "", `?oshi=${id}&cal`);
-  };
-
-  // 準備を終えたらカレンダーへ。ロックはここでかけ直す
-  const finishSetup = () => {
-    setUnlocked(null);
-    if (history.state?.fromProfile) history.back();
-    else {
-      setView("cal");
-      history.replaceState(null, "", `?oshi=${openId}&cal`);
-      window.scrollTo(0, 0);
-    }
-  };
-
-  const backFromCal = () => {
-    if (history.state?.fromProfile) history.back();
-    else {
-      setView("profile");
-      history.replaceState(null, "", `?oshi=${openId}`);
-      window.scrollTo(0, 0);
-    }
   };
 
   const update = useCallback(
@@ -222,8 +180,7 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
         .map((r) => normalize({ ...r, id: typeof r.id === "string" && /^[0-9a-f-]{36}$/i.test(r.id) ? r.id : newOshi().id }));
       setOshis((cur) => {
         const map = new Map(cur.map((o) => [o.id, o]));
-        // サプライズカレンダーのギフトと準備用パスワードは、読み込みで上書きしない（ロックを外せないように）
-        incoming.forEach((o) => { const old = map.get(o.id); map.set(o.id, old ? { ...o, gifts: old.gifts, giftLock: old.giftLock } : o); });
+        incoming.forEach((o) => map.set(o.id, o));
         const merged = [...map.values()];
         latest.current = merged;
         return merged;
@@ -253,10 +210,6 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
         <div className="row">
           {current && editing ? (
             <button className="btn primary" onClick={finishEdit}>✓ 完了</button>
-          ) : current && view === "setup" ? (
-            <button className="btn primary" onClick={finishSetup}>{unlocked === current.id ? "✓ 準備を終える" : "← カレンダーへ"}</button>
-          ) : current && view === "cal" ? (
-            <button className="btn ghost" onClick={backFromCal}>← {current.name || "詳細"}へ</button>
           ) : current ? (
             <button className="btn ghost" onClick={() => open(null)}>← 一覧へ</button>
           ) : (
@@ -268,11 +221,8 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
         </div>
       </header>
 
-      {current && (view === "cal" || view === "setup") ? (
-        <GiftCalendar key={current.id} o={current} setup={view === "setup"} unlocked={unlocked === current.id} onUnlock={() => setUnlocked(current.id)}
-          update={update(current.id)} onSetup={() => go("setup")} toast={toast} />
-      ) : current && !editing ? (
-        <Profile key={current.id} o={current} onEdit={startEdit} onCalendar={() => go("cal")} />
+      {current && !editing ? (
+        <Profile key={current.id} o={current} onEdit={startEdit} />
       ) : current ? (
         <Detail key={current.id} o={current} update={update(current.id)} onDelete={() => remove(current.id)} makerOpen={makerOpen} setMakerOpen={setMakerOpen} toast={toast} />
       ) : (
@@ -286,7 +236,6 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
         />
       )}
 
-      {!current && <NewsPopup oshis={oshis} onOpen={openCalendar} />}
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );
