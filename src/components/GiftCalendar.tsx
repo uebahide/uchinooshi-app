@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { todayStr } from "@/lib/dates";
-import { BRANDS, GIFT_EMOJIS, brandOf, dayDiff, newCard, newGift, safeUrl, ymd } from "@/lib/gifts";
+import { BRANDS, GIFT_EMOJIS, brandOf, canOpen, daysToOpen, newCard, newGift, openHint, safeUrl, ymd } from "@/lib/gifts";
 import { checkLock, makeLock } from "@/lib/lock";
 import { fitImage } from "@/lib/oshi";
 import type { Gift, GiftCard, Oshi } from "@/lib/types";
@@ -48,17 +48,17 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
 
   const move = (k: number) => setYm(({ y, m }) => { const d = new Date(y, m - 1 + k, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; });
 
-  const next = o.gifts.filter((g) => !g.openedAt && g.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
-  const waiting = o.gifts.filter((g) => !g.openedAt && g.date <= today).length;
+  const next = o.gifts.filter((g) => !g.openedAt && !canOpen(g.date, today)).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const waiting = o.gifts.filter((g) => !g.openedAt && canOpen(g.date, today)).length;
 
   function tapDoor(date: string) {
     const g = byDate.get(date);
     if (setup) { setSelected(date); return; }
     if (!g) { toast("この日のギフトはまだ入っていません"); return; }
-    if (date > today) {
+    if (!canOpen(date, today)) {
       setShake(date);
       setTimeout(() => setShake(null), 500);
-      toast(`あと${dayDiff(today, date)}日で開けられます`);
+      toast(openHint(date, today));
       return;
     }
     if (g.openedAt) { setShown(g); return; }
@@ -84,10 +84,10 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
       </div>
 
       {setup ? (
-        <p className="gnote">日付をタップして、その日のドアの向こうに入れるギフトを書きます。一度開けたドアのギフトは変更できません。</p>
+        <p className="gnote">日付をタップして、その日のドアの向こうに入れるギフトを書きます。ドアはその日が過ぎてから（翌日以降に）開けられます。一度開けたドアのギフトは変更できません。</p>
       ) : (
         <p className="gnote">
-          {waiting > 0 ? <>今日までに開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のギフトまで あと <b>{dayDiff(today, next.date)}</b> 日</> : o.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません。「ギフトを準備」から入れられます"}
+          {waiting > 0 ? <>開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のドアが開くまで あと <b>{daysToOpen(next.date, today)}</b> 日</> : o.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません。「ギフトを準備」から入れられます"}
         </p>
       )}
 
@@ -107,21 +107,21 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
           const cls = [
             "door",
             g ? "has" : "empty",
-            g && date > today && !setup ? "locked" : "",
+            g && !canOpen(date, today) && !setup ? "locked" : "",
             g?.openedAt || opening === date ? "opened" : "",
             date === today ? "today" : "",
             shake === date ? "shake" : "",
             setup && selected === date ? "sel" : "",
             `t${d % 4}`,
           ].join(" ");
-          const label = `${ym.m}月${d}日${g ? (g.openedAt ? "（開けた）" : date > today ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
+          const label = `${ym.m}月${d}日${g ? (g.openedAt ? "（開けた）" : !canOpen(date, today) ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
           return (
             <button key={date} className={cls} onClick={() => tapDoor(date)} aria-label={label} aria-pressed={setup ? selected === date : undefined}>
               <span className="behind">{g && (g.openedAt || setup) ? g.emoji : g ? "✨" : ""}</span>
               <span className="leaf">
                 <span className="num">{d}</span>
                 <span className="knob" />
-                {g && !g.openedAt && <span className="bow">{date > today && !setup ? "🔒" : "🎀"}</span>}
+                {g && !g.openedAt && <span className="bow">{!canOpen(date, today) && !setup ? "🔒" : "🎀"}</span>}
                 {setup && g && <span className="peek">{g.emoji}</span>}
               </span>
             </button>
