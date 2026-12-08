@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar";
 import { todayStr } from "@/lib/dates";
 import { BRANDS, GIFT_EMOJIS, brandOf, canOpen, daysToOpen, newCard, newGift, openHint, safeUrl, ymd } from "@/lib/gifts";
+import { decemberPlan } from "@/lib/giftPlan";
 import { checkLock, makeLock } from "@/lib/lock";
 import { fitImage } from "@/lib/oshi";
 import type { Gift, GiftCard, Oshi } from "@/lib/types";
@@ -85,7 +86,7 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
       </div>
 
       {setup ? (
-        <p className="gnote">日付をタップして、その日のドアの向こうに入れるギフトを書きます。ドアはその日が過ぎてから（翌日以降に）開けられます。一度開けたドアのギフトは変更できません。</p>
+        <p className="gnote">日付をタップして、その日のドアの向こうに入れるギフトを書きます。ドアはその日になったら開けられます。一度開けたドアのギフトは変更できません。</p>
       ) : (
         <p className="gnote">
           {waiting > 0 ? <>開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のドアが開くまで あと <b>{daysToOpen(next.date, today)}</b> 日</> : o.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません。「ギフトを準備」から入れられます"}
@@ -130,6 +131,7 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
         })}
       </div>
 
+      {setup && <PlanButton o={o} today={today} update={update} toast={toast} onDone={(first) => { setSelected(first); setYm({ y: +first.slice(0, 4), m: 12 }); }} />}
       {setup && <Editor key={selected} date={selected} gift={byDate.get(selected)} update={update} toast={toast} onPreview={setPreview} />}
 
       {setup && <ChangePassword update={update} toast={toast} />}
@@ -156,6 +158,35 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
       {shown && <Reveal g={shown} name={o.name} onClose={() => setShown(null)} toast={toast} />}
       {preview && <Reveal g={preview} name={o.name} preview onClose={() => setPreview(null)} toast={toast} />}
     </article>
+  );
+}
+
+/* ───────── 12月のおすすめプランをまとめて入れる ───────── */
+
+function PlanButton({ o, today, update, toast, onDone }: { o: Oshi; today: string; update: Props["update"]; toast: Props["toast"]; onDone: (first: string) => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const year = +today.slice(0, 4);
+  const plan = decemberPlan(year, today, new Set(o.gifts.map((g) => g.date)));
+  if (!plan.length) return null;
+  return (
+    <div className="gplan">
+      {confirm ? (
+        <>
+          <span>12月のまだ空いている {plan.length} 日に、おすすめプランの下書きを入れます。すでに入れたギフトはそのままです。</span>
+          <div className="row">
+            <button className="btn sm primary" onClick={() => {
+              update((x) => { const taken = new Set(x.gifts.map((g) => g.date)); x.gifts = [...x.gifts, ...decemberPlan(year, today, taken)]; });
+              setConfirm(false);
+              onDone(plan[0].date);
+              toast(`${plan.length}日分の下書きを入れました`);
+            }}>入れる</button>
+            <button className="btn sm ghost" onClick={() => setConfirm(false)}>やめる</button>
+          </div>
+        </>
+      ) : (
+        <button className="btn sm" onClick={() => setConfirm(true)}>✨ 12月のおすすめプランを下書きで入れる</button>
+      )}
+    </div>
   );
 }
 

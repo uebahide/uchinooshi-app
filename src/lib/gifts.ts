@@ -38,13 +38,12 @@ export function dayDiff(a: string, b: string) {
   return Math.round((p(b) - p(a)) / 86400000);
 }
 
-/** ドアを開けられるのは、その日が過ぎてから（今日より前の日だけ） */
-export const canOpen = (date: string, today: string) => date < today;
-
-/** そのドアが開けられるようになるまでの日数（明日なら1） */
-export const daysToOpen = (date: string, today: string) => dayDiff(today, date) + 1;
+/** ドアはその日になったら開けられる（今日の分も開けられる） */
+export const canOpen = (date: string, today: string) => date <= today;
 
 export const openHint = (date: string, today: string) => {
-  const n = daysToOpen(date, today);
+  const n = dayDiff(today, date);
   return n <= 1 ? "明日になったら開けられます" : `あと${n}日で開けられます`;
 };
+
+export const daysToOpen = (date: string, today: string) => dayDiff(today, date);

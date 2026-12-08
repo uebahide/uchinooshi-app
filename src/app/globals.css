@@ -337,6 +337,8 @@ img{max-width:100%}
 .glockform .field{width:100%;padding:10px 14px}
 .glockform .status{margin:0;font-size:.85rem}
 .gpw{margin:14px 22px 0}
+.gplan{margin:14px 22px 0;display:flex;flex-direction:column;gap:8px;align-items:flex-start;font-size:.9rem;background:color-mix(in srgb,var(--c) 8%,var(--paper));border:1px dashed color-mix(in srgb,var(--c) 40%,var(--line));border-radius:12px;padding:10px 12px}
+.gplan:has(> .btn:only-child){background:none;border:0;padding:0}
 .gpw .field{flex:1 1 160px}
 @media (max-width:600px){
   .ghead{padding:14px 14px 12px}
@@ -344,7 +346,7 @@ img{max-width:100%}
   .gmonth{padding:10px 12px 4px}
   .gweek,.doors{gap:5px;padding:0 10px}
   .doors{row-gap:12px}
-  .gsec,.gpw{margin-inline:14px}
+  .gsec,.gpw,.gplan{margin-inline:14px}
   .gfields{grid-template-columns:1fr}
   .door.today::after{top:-8px;font-size:.55rem;padding:0 4px}
 }
