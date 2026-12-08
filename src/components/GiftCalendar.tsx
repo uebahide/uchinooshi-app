@@ -36,6 +36,7 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
   const [ym, setYm] = useState({ y: ty, m: tm });
   const [opening, setOpening] = useState<string | null>(null);
   const [shown, setShown] = useState<Gift | null>(null);
+  const [preview, setPreview] = useState<Gift | null>(null);
   const [shake, setShake] = useState<string | null>(null);
   const [selected, setSelected] = useState<string>(today);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -129,7 +130,7 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
         })}
       </div>
 
-      {setup && <Editor key={selected} date={selected} gift={byDate.get(selected)} update={update} toast={toast} />}
+      {setup && <Editor key={selected} date={selected} gift={byDate.get(selected)} update={update} toast={toast} onPreview={setPreview} />}
 
       {setup && <ChangePassword update={update} toast={toast} />}
 
@@ -153,6 +154,7 @@ function Calendar({ o, setup, update, onSetup, toast }: Props) {
       )}
 
       {shown && <Reveal g={shown} name={o.name} onClose={() => setShown(null)} toast={toast} />}
+      {preview && <Reveal g={preview} name={o.name} preview onClose={() => setPreview(null)} toast={toast} />}
     </article>
   );
 }
@@ -230,7 +232,8 @@ function ChangePassword({ update, toast }: { update: Props["update"]; toast: Pro
 
 /* ───────── 開けたときに出てくるギフト ───────── */
 
-function Reveal({ g, name, onClose, toast }: { g: Gift; name: string; onClose: () => void; toast: (m: string) => void }) {
+/** preview のときは準備画面からの見た目の確認。開封済みにはしない */
+function Reveal({ g, name, onClose, toast, preview = false }: { g: Gift; name: string; onClose: () => void; toast: (m: string) => void; preview?: boolean }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -243,12 +246,13 @@ function Reveal({ g, name, onClose, toast }: { g: Gift; name: string; onClose: (
         {Array.from({ length: 28 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as React.CSSProperties} />)}
       </div>
       <div className="gpop" onClick={(e) => e.stopPropagation()}>
+        {preview && <span className="gprev">プレビュー（ドアはまだ開いていません）</span>}
         <span className="gdate">{m}月{d}日のサプライズ</span>
         <div className="gbig">{g.emoji}</div>
         <h2>{g.title || "サプライズギフト"}</h2>
         {g.message && <p className="gmsg">{g.message}</p>}
         {g.cards.map((c) => <CardView key={c.id} c={c} toast={toast} />)}
-        <button className="btn primary" onClick={onClose} autoFocus>{name ? `ありがとう、${name}` : "閉じる"}</button>
+        <button className="btn primary" onClick={onClose} autoFocus>{preview ? "プレビューを閉じる" : name ? `ありがとう、${name}` : "閉じる"}</button>
       </div>
     </div>
   );
@@ -290,7 +294,7 @@ function CardView({ c, toast }: { c: GiftCard; toast: (m: string) => void }) {
 
 /* ───────── 準備画面：選んだ日のギフトを書く ───────── */
 
-function Editor({ date, gift, update, toast }: { date: string; gift: Gift | undefined; update: Props["update"]; toast: Props["toast"] }) {
+function Editor({ date, gift, update, toast, onPreview }: { date: string; gift: Gift | undefined; update: Props["update"]; toast: Props["toast"]; onPreview: (g: Gift) => void }) {
   const [, m, d] = date.split("-").map(Number);
   const head = `${m}月${d}日のドア`;
   const set = (fn: (g: Gift) => Gift) => update((x) => { x.gifts = x.gifts.map((g) => (g.id === gift?.id && !g.openedAt ? fn(g) : g)); });
@@ -379,6 +383,7 @@ function Editor({ date, gift, update, toast }: { date: string; gift: Gift | unde
         ))}
         <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newCard()] }))}>＋ ギフトカードを埋め込む</button>
       </div>
+      <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => onPreview(gift)}>👀 開けたときの見た目をプレビュー</button>
       <span className="status">入力はそのまま保存されます。ドアが開けられるまで中身は隠れています。</span>
     </section>
   );

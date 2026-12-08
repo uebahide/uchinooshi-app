@@ -284,6 +284,7 @@ img{max-width:100%}
 .gpop{position:relative;margin:auto;width:min(420px,100%);background:var(--paper);border-radius:24px;padding:26px 22px 22px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;
   box-shadow:0 20px 60px rgba(0,0,0,.35),0 0 0 6px color-mix(in srgb,var(--c) 30%,transparent);animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 .gdate{font-size:.75rem;font-weight:700;letter-spacing:.12em;color:color-mix(in srgb,var(--c) 70%,var(--ink));background:color-mix(in srgb,var(--c) 14%,var(--paper));border-radius:999px;padding:2px 12px}
+.gprev{font-size:.72rem;font-weight:700;color:#fff;background:var(--ink);border-radius:999px;padding:2px 12px}
 .gbig{font-size:4rem;line-height:1.1;animation:bounce 1.2s .3s ease-in-out}
 .gpop h2{font-size:1.4rem}
 .gmsg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;text-align:left;width:100%;padding:10px 14px;background:color-mix(in srgb,var(--c) 7%,var(--paper));border-radius:12px}
