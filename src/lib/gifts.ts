@@ -47,3 +47,27 @@ export const openHint = (date: string, today: string) => {
 };
 
 export const daysToOpen = (date: string, today: string) => dayDiff(today, date);
+
+/**
+ * 保存の直前に、DB にある最新のギフトと手元のギフトを合わせる。
+ * Claude（MCP）や別の端末で入れたギフト・開封済みの印を、古い画面からの保存で消さないため。
+ * - 手元に無く、手元で見たこともない id → よそで追加されたので残す
+ * - 手元に無いが、見たことがある id → 手元で外したので捨てる
+ * - 両方にある → 開封済みの方、次に updatedAt が新しい方を残す
+ * - どちらかの tombstone にある id → 外されたので捨てる
+ */
+export function mergeGifts(local: Gift[], remote: Gift[], known: Set<string>, tombstones: string[]): Gift[] {
+  const dead = new Set(tombstones);
+  const out = new Map(local.filter((g) => !dead.has(g.id)).map((g) => [g.id, g]));
+  for (const r of remote) {
+    if (dead.has(r.id)) continue;
+    const l = out.get(r.id);
+    if (!l) {
+      if (!known.has(r.id)) out.set(r.id, r);
+      continue;
+    }
+    if (l.openedAt) continue;
+    if (r.openedAt || (r.updatedAt ?? 0) > (l.updatedAt ?? 0)) out.set(r.id, r);
+  }
+  return [...out.values()];
+}

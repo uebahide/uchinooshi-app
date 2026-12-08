@@ -38,6 +38,7 @@ export type Gift = {
   message: string;
   cards: GiftCard[];
   openedAt: number | null;
+  updatedAt?: number; // 最後に中身を変えた時刻（アプリと MCP の両方で編集したときに新しい方を残す）
 };
 
 /** ギフト準備画面のパスワード（ハッシュのみ） */
@@ -61,6 +62,7 @@ export type Oshi = {
   notes: Note[];
   gifts: Gift[];
   giftLock: GiftLock | null;
+  giftTombstones?: string[]; // MCP やほかの端末で外したギフトの id（古い画面から復活しないように）
   sample?: boolean;
   createdAt: number;
   updatedAt: number;

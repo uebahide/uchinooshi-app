@@ -8,6 +8,7 @@ import Home from "./Home";
 import NewsPopup from "./NewsPopup";
 import Profile from "./Profile";
 import { todayStr } from "@/lib/dates";
+import { mergeGifts } from "@/lib/gifts";
 import { newOshi, normalize, sampleOshi } from "@/lib/oshi";
 import { createClient } from "@/lib/supabase/client";
 import type { Oshi } from "@/lib/types";
@@ -46,6 +47,8 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
 
   // 同じ推しへの保存と削除は1つずつ順番に送る（古い保存が削除のあとに届いて復活しないように）
   const inflight = useRef(new Map<string, Promise<void>>());
+  // この画面で一度でも見たギフトの id。DB にあって手元に無いギフトが「よそで追加された」のか「手元で外した」のかを見分ける
+  const knownGifts = useRef(new Set(initialOshis.flatMap((o) => o.gifts.map((g) => g.id))));
   const deleted = useRef(new Set<string>());
 
   const enqueue = useCallback((id: string, job: () => Promise<void>) => {
@@ -62,10 +65,23 @@ export default function OshiApp({ initialOshis, email, loadError }: Props) {
       timers.current.delete(id);
       return enqueue(id, async () => {
         if (deleted.current.has(id)) return;
-        const o = latest.current.find((x) => x.id === id);
+        let o = latest.current.find((x) => x.id === id);
         if (!o) return;
-        const { id: _id, ...data } = o;
         setSaving((n) => n + 1);
+        // Claude（MCP）や別の端末で変わったギフトを消さないように、DB の最新と合わせてから保存する
+        const { data: row } = await supabase.from("oshis").select("data").eq("id", id).maybeSingle();
+        const remote = (row?.data ?? null) as Partial<Oshi> | null;
+        if (remote) {
+          o.gifts.forEach((g) => knownGifts.current.add(g.id));
+          const tomb = [...new Set([...(o.giftTombstones ?? []), ...(remote.giftTombstones ?? [])])];
+          const gifts = mergeGifts(o.gifts, remote.gifts ?? [], knownGifts.current, tomb);
+          gifts.forEach((g) => knownGifts.current.add(g.id));
+          const merged: Oshi = { ...o, gifts, giftTombstones: tomb };
+          o = merged;
+          latest.current = latest.current.map((x) => (x.id === id ? merged : x));
+          setOshis((list) => list.map((x) => (x.id === id ? { ...x, gifts, giftTombstones: tomb } : x)));
+        }
+        const { id: _id, ...data } = o;
         const { error } = await supabase.from("oshis").upsert({ id, data });
         setSaving((n) => n - 1);
         if (error) toast("保存できませんでした。通信状態を確認してください");

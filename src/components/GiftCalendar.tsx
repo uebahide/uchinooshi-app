@@ -328,7 +328,7 @@ function CardView({ c, toast }: { c: GiftCard; toast: (m: string) => void }) {
 function Editor({ date, gift, update, toast, onPreview }: { date: string; gift: Gift | undefined; update: Props["update"]; toast: Props["toast"]; onPreview: (g: Gift) => void }) {
   const [, m, d] = date.split("-").map(Number);
   const head = `${m}月${d}日のドア`;
-  const set = (fn: (g: Gift) => Gift) => update((x) => { x.gifts = x.gifts.map((g) => (g.id === gift?.id && !g.openedAt ? fn(g) : g)); });
+  const set = (fn: (g: Gift) => Gift) => update((x) => { x.gifts = x.gifts.map((g) => (g.id === gift?.id && !g.openedAt ? { ...fn(g), updatedAt: Date.now() } : g)); });
   const setCard = (id: string, patch: Partial<GiftCard>) => set((g) => ({ ...g, cards: g.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
 
   if (!gift) {
@@ -368,7 +368,7 @@ function Editor({ date, gift, update, toast, onPreview }: { date: string; gift: 
     <section className="gsec geditor">
       <h3 className="gsub">
         {head}
-        <button className="btn sm danger" onClick={() => update((x) => { x.gifts = x.gifts.filter((g) => g.id !== gift.id || !!g.openedAt); })}>ギフトを外す</button>
+        <button className="btn sm danger" onClick={() => update((x) => { if (gift.openedAt) return; x.gifts = x.gifts.filter((g) => g.id !== gift.id); x.giftTombstones = [...(x.giftTombstones ?? []), gift.id]; })}>ギフトを外す</button>
       </h3>
       <div>
         <span className="label">ドアの中身</span>

@@ -2,7 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { assertSupabaseEnv, supabaseKey, supabaseUrl } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth"];
+// /api/mcp は URL の秘密の文字列で守るので、ログインのリダイレクトはしない
+const PUBLIC_PATHS = ["/login", "/auth", "/api/mcp"];
 
 export async function updateSession(request: NextRequest) {
   assertSupabaseEnv();
