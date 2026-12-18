@@ -25,8 +25,6 @@ export function newOshi(partial: Partial<Oshi> = {}): Oshi {
     personality: "",
     custom: [],
     notes: [],
-    gifts: [],
-    giftLock: null,
     createdAt: now,
     updatedAt: now,
     ...partial,
@@ -75,31 +73,6 @@ export function sampleOshi(): Oshi {
 export function matches(o: Oshi, q: string) {
   if (!q) return true;
   return JSON.stringify([o.name, o.relation, o.likes, o.dislikes, o.personality, o.custom, o.notes]).toLowerCase().includes(q);
-}
-
-/** 縦横比を保ったまま長辺を max px に縮める（バーコードや QR を切り取らないように） */
-export function fitImage(file: File, max = 900): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onerror = reject;
-    r.onload = () => {
-      const img = new Image();
-      img.onerror = reject;
-      img.onload = () => {
-        const k = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement("canvas");
-        c.width = Math.round(img.width * k);
-        c.height = Math.round(img.height * k);
-        const ctx = c.getContext("2d")!;
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.88));
-      };
-      img.src = r.result as string;
-    };
-    r.readAsDataURL(file);
-  });
 }
 
 export function resizeImage(file: File, size = 320): Promise<string> {

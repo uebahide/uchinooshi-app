@@ -18,31 +18,6 @@ export type SpecialDate = { id: string; label: string; date: string };
 export type CustomSection = { id: string; title: string; items: string[] };
 export type Note = { id: string; date: string; text: string };
 
-/** ギフトに埋め込むギフトカード（カフェのチケット、Amazon ギフトカードなど） */
-export type GiftCard = {
-  id: string;
-  brand: string; // 例: "スターバックス", "Amazonギフトカード"
-  amount: string; // 例: "500円"（自由入力）
-  code: string;
-  pin: string;
-  url: string; // 受け取り・使うためのリンク
-  image: string; // バーコードや eギフトのスクショ (data URL)
-};
-
-/** サプライズカレンダーの1日分。openedAt が入ったら（ドアを開けたら）もう変更できない */
-export type Gift = {
-  id: string;
-  date: string; // YYYY-MM-DD
-  emoji: string;
-  title: string;
-  message: string;
-  cards: GiftCard[];
-  openedAt: number | null;
-};
-
-/** ギフト準備画面のパスワード（ハッシュのみ） */
-export type GiftLock = { salt: string; hash: string };
-
 export type Oshi = {
   id: string;
   name: string;
@@ -59,8 +34,6 @@ export type Oshi = {
   personality: string;
   custom: CustomSection[];
   notes: Note[];
-  gifts: Gift[];
-  giftLock: GiftLock | null;
   sample?: boolean;
   createdAt: number;
   updatedAt: number;
